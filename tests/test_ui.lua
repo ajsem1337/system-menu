@@ -4,7 +4,8 @@ local function environment()
     local manifest = manifestFile:read("*a")
     manifestFile:close()
     local state = { renders = 0, launches = {}, copied = nil,
-        files = { ["/test/plugin/plugin.toml"] = manifest }, icons = {}, iconLookups = {}, missing = {},
+        files = { ["/test/plugin/plugin.toml"] = manifest, ["/proc/sys/kernel/arch"] = "x86_64\n" },
+        icons = {}, iconLookups = {}, missing = {},
         config = { terminal = "kitty", terminal_args = {}, terminal_exec_args = { "-e" },
             terminal_command_format = "argv", show_terminal_arguments = false,
             packages_mode = "terminal", packages_command = "pacsea", packages_args = {},
@@ -40,7 +41,7 @@ local function environment()
     }
     local modules = {}
     env.require = function(path)
-        assert(path == "./distro_icon.luau" or path == "./launcher.luau")
+        assert(path == "./distro_icon.luau" or path == "./launcher.luau" or path == "./helper.luau")
         if not modules[path] then modules[path] = assert(loadfile(path, "t", env))() end
         return modules[path]
     end
@@ -186,7 +187,7 @@ for _, action in ipairs({ { "packages", "openPackages" }, { "monitor", "openTask
         configured[callback]()
         assert(configuredState.closed and not configuredState.error)
         if mode == "desktop" then
-            equalArgs(configuredState.launches[1].argv, { "python3", "-I", "/test/plugin/desktop-launch.py", "org.example.App.desktop" })
+            equalArgs(configuredState.launches[1].argv, { "/test/plugin/bin/x86_64/system-menu-helper", "desktop-launch", "org.example.App.desktop" })
             assert(configuredState.launches[1].callback)
             configuredState.launches[1].callback({ exitCode = 1 })
             assert(configuredState.error:find("org.example.App.desktop", 1, true))
@@ -241,13 +242,38 @@ desktopState.config.packages_command = "org.example.App.desktop"
 desktopState.config.packages_args = { "inactive" }
 assert(loadfile("menu.luau", "t", desktop))()
 desktop.openPackages()
-equalArgs(desktopState.launches[1].argv, { "python3", "-I", "/test/plugin/desktop-launch.py", "org.example.App.desktop" })
+equalArgs(desktopState.launches[1].argv, { "/test/plugin/bin/x86_64/system-menu-helper", "desktop-launch", "org.example.App.desktop" })
 desktopState.launches[1].callback({ exitCode = 0 })
 assert(not desktopState.error)
 desktopState.closed = false
 desktopState.missing["gtk-launch"] = true
 desktop.openPackages()
 assert(desktopState.error and not desktopState.closed and #desktopState.launches == 1)
+
+-- The bundled helper is chosen by CPU; an unsupported or missing one never runs.
+for _, case in ipairs({ { "aarch64\n", "/test/plugin/bin/aarch64/system-menu-helper" }, { nil, "/test/plugin/bin/x86_64/system-menu-helper" } }) do
+    local arch, archState = environment()
+    archState.files["/proc/sys/kernel/arch"] = case[1]
+    archState.config.packages_mode = "desktop"
+    archState.config.packages_command = "org.example.App"
+    assert(loadfile("menu.luau", "t", arch))()
+    arch.openPackages()
+    equalArgs(archState.launches[1].argv, { case[2], "desktop-launch", "org.example.App.desktop" })
+end
+local unsupported, unsupportedState = environment()
+unsupportedState.files["/proc/sys/kernel/arch"] = "riscv64\n"
+unsupportedState.config.packages_mode = "desktop"
+unsupportedState.config.packages_command = "org.example.App"
+assert(loadfile("menu.luau", "t", unsupported))()
+unsupported.openPackages()
+assert(unsupportedState.error:find("riscv64", 1, true) and #unsupportedState.launches == 0 and not unsupportedState.closed)
+local noHelper, noHelperState = environment()
+noHelperState.missing["/test/plugin/bin/x86_64/system-menu-helper"] = true
+noHelperState.config.packages_mode = "desktop"
+noHelperState.config.packages_command = "org.example.App"
+assert(loadfile("menu.luau", "t", noHelper))()
+noHelper.openPackages()
+assert(noHelperState.error:find("system-menu-helper", 1, true) and #noHelperState.launches == 0 and not noHelperState.closed)
 
 local expanded, expandedState = environment()
 expandedState.config.packages_command = "~/bin/custom app"
@@ -338,6 +364,8 @@ state.profile = {
 assert(loadfile("about.luau", "t", about))()
 about.onOpen()
 assert(#state.launches == 1)
+equalArgs(state.launches[1].argv, { "/test/plugin/bin/x86_64/system-menu-helper", "collect" })
+assert(state.launches[1].callback, "Collecting must be a captured, time-limited job")
 local version = state.files["/test/plugin/plugin.toml"]:match('version%s*=%s*"([^"]+)"')
 assert(contains(state.tree, "System Menu " .. version), "Widget version must come from the installed manifest")
 state.launches[1].callback({ exitCode = 0, stdout = "profile" })
@@ -364,4 +392,9 @@ assert(contains(state.tree, "Refresh"))
 state.reject = true
 about.refresh()
 assert(contains(state.tree, "Could not start collecting system information."))
-print("PASS: distro icons, configurable GUI/TUI/desktop launchers, literal arguments, validation, launch failures, About version/copy/details and stale callbacks")
+state.reject = false
+local launchesBefore = #state.launches
+state.files["/proc/sys/kernel/arch"] = "riscv64"
+about.refresh()
+assert(#state.launches == launchesBefore and contains(state.tree, "Could not start collecting system information."))
+print("PASS: bundled helper per CPU, distro icons, configurable GUI/TUI/desktop launchers, literal arguments, validation, launch failures, About version/copy/details and stale callbacks")

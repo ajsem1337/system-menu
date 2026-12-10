@@ -1,6 +1,7 @@
 --!nonstrict
 
 local distroIcon = require("./distro_icon.luau")
+local helper = require("./helper.luau")
 local manifest = noctalia.readFile(noctalia.pluginDir() .. "/plugin.toml") or ""
 local version = ("\n" .. manifest):match('\nversion%s*=%s*"([^"\r\n]+)"') or "unknown"
 
@@ -96,7 +97,8 @@ function refresh()
     copied = false
     errorMessage = nil
     render()
-    local started = noctalia.runAsync({ "python3", noctalia.pluginDir() .. "/collect.py" }, function(result)
+    local helperPath = helper.path()
+    local started = helperPath and noctalia.runAsync({ helperPath, "collect" }, function(result)
         if request ~= generation then return end
         loading = false
         if result.exitCode == 0 then
