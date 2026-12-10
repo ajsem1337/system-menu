@@ -1,0 +1,24 @@
+[package]
+name = "system-menu-helper"
+version = "2.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "System information and desktop-entry launching for the System Menu Noctalia plugin"
+repository = "https://github.com/ajsem1337/system-menu"
+license = "MIT"
+publish = false
+
+[dependencies]
+libc = "0.2.191"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[dev-dependencies]
+toml = "1.2.3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

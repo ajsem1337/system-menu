@@ -15,7 +15,7 @@ in a native About panel.
 ## Requirements
 
 - Noctalia plugin API 43+.
-- Python 3.11+ (`python3`) for About and Desktop entry mode.
+- x86_64 or aarch64 Linux. The plugin bundles its static helper; no Python or Rust is needed.
 - `fastfetch` for About; standard Linux tools including `lsblk`.
 - Your chosen applications, installed separately.
 - `gtk-launch` for Desktop entry mode.

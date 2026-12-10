@@ -2,11 +2,11 @@
 [[plugin]]
 id = "ajsem1337/system-menu"
 name = "System Menu"
-version = "2.0.1"
+version = "2.1.0"
 plugin_api = 43
 author = "ajsem1337"
 license = "MIT"
 description = "Launch your choice of package manager, system monitor and terminal, with native system information."
 icon = "device-desktop"
 tags = ["bar", "panel", "system", "utility", "launcher"]
-dependencies = ["python3", "fastfetch"]
+dependencies = ["fastfetch"]

@@ -2,6 +2,8 @@
 
 -- Keep commands as argv from settings all the way to exec. Never guess whether
 -- an app is a TUI, or run user settings through a shell.
+local helper = require("./helper.luau")
+
 local M = {}
 
 local function invalid(message)
@@ -103,8 +105,10 @@ function M.open(label, mode, command, args)
         if id:sub(-8) ~= ".desktop" then id = id .. ".desktop" end
         local gtkLaunch = executable("gtk-launch", "Desktop launcher")
         if not gtkLaunch then return end
-        local python = executable("python3", "Desktop launcher")
-        if python then launch({ python, "-I", noctalia.pluginDir() .. "/desktop-launch.py", id }, id) end
+        local helperPath, arch = helper.path()
+        if not helperPath then return invalid("Desktop entries are not supported on " .. arch .. ".") end
+        local desktopLaunch = executable(helperPath, "Desktop launcher")
+        if desktopLaunch then launch({ desktopLaunch, "desktop-launch", id }, id) end
         -- Command arguments are deliberately inactive in desktop mode. The
         -- installed entry owns Exec, Terminal, D-Bus and Flatpak launch details.
         return
