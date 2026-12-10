@@ -47,7 +47,7 @@ jobs:
       - name: Static and working
         run: |
           built=target/release/system-menu-helper
-          file "$built" | tee /dev/stderr | grep -q 'statically linked'
+          file "$built" | tee /dev/stderr | grep -Eq 'static(-pie)? linked|statically linked'
           "$built" collect | grep -q '"sections"'
           status=0; "$built" desktop-launch ../evil.desktop || status=$?
           test "$status" -eq 2
