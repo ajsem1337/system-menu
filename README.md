@@ -3,33 +3,29 @@
 ![Made with AI](https://raw.githubusercontent.com/ajsem1337/ajsem1337/main/assets/made-with-ai.svg)
 [![CI](https://img.shields.io/github/actions/workflow/status/ajsem1337/system-menu/tests.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=F2C9DC&label=CI&labelColor=161B22)](https://github.com/ajsem1337/system-menu/actions/workflows/tests.yml)
 
-A Noctalia launcher for your package manager, system monitor and terminal,
-with a native system-information panel.
+A [Noctalia](https://github.com/noctalia-dev/noctalia) bar menu that opens your package manager,
+system monitor and terminal, and shows system information.
 
-## Install
+## Installation
+
+Requires Linux on x86_64 or aarch64, Noctalia with plugin API 43 or newer, and `fastfetch`.
 
 ```sh
 noctalia msg plugins source add ajsem-system-menu git https://github.com/ajsem1337/system-menu.git
 noctalia msg plugins enable ajsem1337/system-menu
 ```
 
-Add `ajsem1337/system-menu:button` in bar settings, then choose your applications
-in plugin settings. See [configuration and usage](system-menu/README.md).
+## Usage
 
-## Development
+1. Add `ajsem1337/system-menu:button` in bar settings.
+2. Choose your applications under **Settings → Plugins → System Menu**.
 
-```sh
-cargo test
-(cd system-menu && lua5.4 ../tests/test_ui.lua)
-noctalia plugins lint system-menu
-```
+All settings and examples: [plugin guide](system-menu/README.md).
+Commands it runs and data it reads: [OPERATIONS.md](system-menu/OPERATIONS.md).
 
-The helper in `system-menu/bin/` is built by CI in the pinned container from
-[`ci/helper.Dockerfile`](ci/helper.Dockerfile). After changing `src/`, `Cargo.lock`
-or that image, commit the `system-menu-helper-*` and `THIRD-PARTY-LICENSES`
-artifacts from the Tests workflow; CI fails until the bundled files match.
+## License
 
-MIT — [LICENSE](LICENSE). Inspired by [GNOME Logo Menu](https://github.com/Aryan20/Logomenu).
+MIT: [LICENSE](LICENSE). Inspired by [GNOME Logo Menu](https://github.com/Aryan20/Logomenu).
 
 ---
 
